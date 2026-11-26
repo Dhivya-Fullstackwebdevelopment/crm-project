@@ -1,0 +1,72 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model User {
+ id String @id @default(uuid())
+ email String @unique
+ password String
+ role String @default("admin")
+}
+model Customer {
+ id String @id @default(uuid())
+ name String
+ email String @unique
+ phone String @default("")
+ orders Order[]
+}
+model Order {
+ id String @id @default(uuid())
+ orderNumber String @unique
+ shopifyId String? @unique
+ customerId String
+ customer Customer @relation(fields:[customerId], references:[id])
+ orderDate DateTime @default(now())
+ currency String @default("INR")
+ total Decimal @db.Decimal(14,2)
+ status String @default("pending")
+ payment String @default("pending")
+ fulfillment String @default("unfulfilled")
+ source String @default("CRM")
+ shippingAddress String @default("")
+ billingAddress String @default("")
+ notes String @default("")
+ items OrderItem[]
+ history History[]
+ deletedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([orderDate])
+ @@index([status])
+ @@index([total])
+}
+model OrderItem {
+ id String @id @default(uuid())
+ orderId String
+ order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+ productName String
+ sku String
+ quantity Int
+ unitPrice Decimal @db.Decimal(12,2)
+}
+model History {
+ id String @id @default(uuid())
+ orderId String
+ order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+ status String
+ createdAt DateTime @default(now())
+}
+model WebhookEvent {
+ id String @id
+ topic String
+ createdAt DateTime @default(now())
+}
+model ImportLog {
+ id String @id @default(uuid())
+ imported Int
+ failed Int
+ createdAt DateTime @default(now())
+}
